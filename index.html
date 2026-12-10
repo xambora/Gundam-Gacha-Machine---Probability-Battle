@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GUNDAM GACHA MACHINE: PROBABILITY BATTLE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-space: #050914;
+      --bg-panel: rgba(11, 20, 38, 0.88);
+      --bg-panel-solid: #0b1426;
+      --mecha-blue: #00a8ff;
+      --mecha-blue-dark: #1d4ed8;
+      --mecha-red: #ef4444;
+      --mecha-gold: #f59e0b;
+      --mecha-purple: #a855f7;
+      --mecha-white: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-holo: rgba(0, 168, 255, 0.45);
+      --glow-blue: 0 0 18px rgba(0, 168, 255, 0.45);
+      --glow-gold: 0 0 24px rgba(245, 158, 11, 0.65);
+      --glow-red: 0 0 20px rgba(239, 68, 68, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-space);
+      color: var(--mecha-white);
+      font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    h1, h2, h3, h4, .font-orbitron {
+      font-family: 'Orbitron', 'Rajdhani', sans-serif;
+      letter-spacing: 0.05em;
+    }
+
+    /* ================= SPACE & HANGAR BACKGROUND ================= */
+    #space-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(29, 78, 216, 0.28) 0%, transparent 38%),
+        radial-gradient(circle at 15% 80%, rgba(239, 68, 68, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 50% 50%, #091226 0%, #04070f 100%);
+      overflow: hidden;
+    }
+
+    .grid-floor {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(0, 168, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 168, 255, 0.08) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(ellipse at center, black 45%, transparent 95%);
+    }
+
+    .planet-orb {
+      position: absolute;
+      top: 7%;
+      right: 6%;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #38bdf8 0%, #1e3a8a 52%, #050914 92%);
+      box-shadow: -12px -10px 35px rgba(56, 189, 248, 0.22), inset -18px -18px 32px rgba(0, 0, 0, 0.85);
+      opacity: 0.65;
+    }
+
+    .planet-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 245px;
+      height: 48px;
+      border: 3px solid rgba(0, 168, 255, 0.35);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) rotate(-22deg);
+      box-shadow: 0 0 14px rgba(0, 168, 255, 0.25);
+    }
+
+    .star {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      animation: twinkle var(--dur, 3s) infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 0.95; transform: scale(1.25); }
+    }
+
+    /* ================= APP SHELL & TOP HUD ================= */
+    #app-wrapper {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Simulated Orientation Override Classes */
+    body.force-portrait #app-wrapper {
+      max-width: 480px;
+      border-left: 1px solid var(--border-holo);
+      border-right: 1px solid var(--border-holo);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+    }
+
+    header.top-hud {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 12, 26, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border-holo);
+      padding: 0.55rem 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+    }
+
+    .v-fin-badge {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, var(--mecha-blue-dark), var(--mecha-blue));
+      border: 1.5px solid var(--mecha-gold);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-blue);
+      flex-shrink: 0;
+    }
+
+    .hud-title-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hud-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--mecha-white);
+      line-height: 1.1;
+    }
+
+    .hud-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--mecha-gold);
+      letter-spacing: 0.12em;
+    }
+
+    .hud-stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(15, 29, 56, 0.9);
+      border: 1px solid rgba(0, 168, 255, 0.38);
+      border-radius: 8px;
+      padding: 0.22rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+    }
+
+    .stat-pill span.val {
+      color: var(--mecha-gold);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* ================= MECHA BUTTONS & PANELS ================= */
+    .mecha-btn {
+      position: relative;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--mecha-white);
+      background: linear-gradient(180deg, rgba(24, 48, 88, 0.95) 0%, rgba(11, 22, 44, 0.98) 100%);
+      border: 1.5px solid var(--mecha-blue);
+      border-radius: 8px;
+      padding: 0.55rem 0.95rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      text-transform: uppercase;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      user-select: none;
+    }
+
+    .mecha-btn:hover:not(:disabled) {
+      border-color: #7dd3fc;
+      box-shadow: var(--glow-blue);
+      transform: translateY(-1px);
+    }
+
+    .mecha-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .mecha-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    .mecha-btn-sm {
+      padding: 0.32rem 0.58rem;
+      font-size: 0.68rem;
+      border-radius: 6px;
+    }
+
+    .mecha-btn-primary {
+      background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+      border-color: #38bdf8;
+      box-shadow: 0 0 16px rgba(2, 132, 199, 0.5);
+    }
+
+    .mecha-btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fde68a;
+      color: #050914;
+      font-weight: 900;
+      box-shadow: var(--glow-gold);
+    }
+
+    .mecha-btn-red {
+      background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+      border-color: #fca5a5;
+      box-shadow: var(--glow-red);
+    }
+
+    .holo-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-holo);
+      border-radius: 14px;
+      padding: 1.1rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(0, 168, 255, 0.07);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .holo-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--mecha-blue), var(--mecha-gold), transparent);
+    }
+
+    /* ================= VIEW SCREENS & TRANSITIONS ================= */
+    main.screen-container {
+      flex: 1;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      animation: screenFadeIn 0.28s ease-out;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes screenFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= HOME / MAIN MENU ================= */
+    .hero-banner {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      margin-bottom: 1.1rem;
+      background: linear-gradient(160deg, rgba(13, 27, 56, 0.92), rgba(7, 13, 28, 0.96));
+      border: 2px solid var(--mecha-blue);
+      border-radius: 18px;
+      box-shadow: 0 0 35px rgba(0, 168, 255, 0.22);
+      position: relative;
+    }
+
+    .hero-emblem {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 0.65rem;
+      filter: drop-shadow(0 0 14px rgba(0, 168, 255, 0.65));
+      animation: floatBot 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .hero-title {
+      font-size: clamp(1.5rem, 4vw, 2.65rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #ffffff 10%, #38bdf8 50%, #fbbf24 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.95rem, 2.2vw, 1.3rem);
+      font-weight: 800;
+      color: var(--mecha-red);
+      letter-spacing: 0.22em;
+      margin-top: 0.25rem;
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+    }
+
+    .hero-tagline {
+      display: inline-block;
+      margin-top: 0.65rem;
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+    }
+
+    body.force-portrait .menu-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .menu-card-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 1rem 1.1rem;
+      background: linear-gradient(135deg, rgba(15, 29, 58, 0.94), rgba(8, 16, 34, 0.96));
+      border: 1.5px solid rgba(0, 168, 255, 0.42);
+      border-radius: 14px;
+      color: var(--mecha-white);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .menu-card-btn:hover {
+      border-color: var(--mecha-gold);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 168, 255, 0.25);
+    }
+
+    .menu-card-btn.start-featured {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.88), rgba(239, 68, 68, 0.72));
+      border: 2px solid var(--mecha-gold);
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.32);
+    }
+
+    .menu-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      background: rgba(0, 168, 255, 0.16);
+      border: 1px solid rgba(0, 168, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.1rem;
+      color: var(--mecha-gold);
+      flex-shrink: 0;
+    }
+
+    .menu-card-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .menu-card-desc {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    /* ================= GACHA ARENA (PORTRAIT & LANDSCAPE) ================= */
+    .level-selector-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    @media (max-width: 720px) {
+      .level-selector-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    body.force-portrait .level-selector-bar {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .lvl-tab {
+      background: rgba(11, 22, 44, 0.9);
+      border: 1.5px solid rgba(0, 168, 255, 0.35);
+      border-radius: 10px;
+      padding: 0.5rem 0.6rem;
+      color: var(--mecha-white);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .lvl-tab.active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(30, 64, 175, 0.7));
+      border-color: var(--mecha-gold);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.32);
+    }
+
+    .lvl-tag {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--mecha-gold);
+    }
+
+    .lvl-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-top: 0.1rem;
+    }
+
+    .lvl-topic {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+    }
+
+    /* Gacha Arena Split Layout */
+    .gacha-arena-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    /* Portrait Mode Rules */
+    @media (orientation: portrait), (max-width: 820px) {
+      .gacha-arena-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    body.force-portrait .gacha-arena-grid {
+      grid-template-columns: 1fr !important;
+    }
+
+    body.force-landscape .gacha-arena-grid {
+      grid-template-columns: 1fr 1.15fr !important;
+    }
+
+    /* Futuristic Gacha Capsule Machine */
+    .machine-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, rgba(0, 168, 255, 0.18), rgba(7, 13, 27, 0.96) 72%);
+      border: 2px solid var(--mecha-blue);
+      border-radius: 16px;
+      padding: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gacha-machine-unit {
+      position: relative;
+      width: 230px;
+      height: 255px;
+      margin: 0.4rem auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+
+    .gacha-machine-unit.charging {
+      animation: machineShake 0.14s infinite linear;
+    }
+
+    @keyframes machineShake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-3px, 2px) rotate(-1deg); }
+      50% { transform: translate(3px, -2px) rotate(1deg); }
+      75% { transform: translate(-2px, -2px) rotate(-0.5deg); }
+      100% { transform: translate(2px, 2px) rotate(0.5deg); }
+    }
+
+    .energy-beam {
+      position: absolute;
+      inset: -20px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 168, 255, 0.0) 30%, transparent 70%);
+      pointer-events: none;
+      transition: all 0.35s ease;
+    }
+
+    .gacha-machine-unit.charging .energy-beam {
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.55) 10%, rgba(0, 168, 255, 0.35) 45%, transparent 72%);
+      animation: pulseEnergy 0.45s infinite alternate;
+    }
+
+    @keyframes pulseEnergy {
+      from { transform: scale(0.92); opacity: 0.75; }
+      to { transform: scale(1.18); opacity: 1; }
+    }
+
+    .capsule-core-spin {
+      transform-origin: 115px 102px;
+    }
+
+    .gacha-machine-unit.charging .capsule-core-spin {
+      animation: spinCore 0.4s linear infinite;
+    }
+
+    @keyframes spinCore {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .rate-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.35rem;
+      margin: 0.45rem 0 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .rate-chip {
+      padding: 0.18rem 0.48rem;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .spin-cta-btn {
+      width: 100%;
+      max-width: 310px;
+      padding: 0.9rem 1.2rem;
+      font-size: 1.05rem;
+      letter-spacing: 0.1em;
+      border-radius: 12px;
+    }
+
+    .spin-cta-btn.ready-pulse {
+      animation: readyGlow 1.2s infinite alternate;
+    }
+
+    @keyframes readyGlow {
+      from { box-shadow: 0 0 14px rgba(245, 158, 11, 0.55); transform: scale(1); }
+      to { box-shadow: 0 0 30px rgba(245, 158, 11, 0.95); transform: scale(1.03); }
+    }
+
+    /* Question Terminal Panel */
+    .question-terminal {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .q-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(0, 168, 255, 0.3);
+    }
+
+    .q-box {
+      background: rgba(6, 13, 28, 0.85);
+      border: 1px solid rgba(0, 168, 255, 0.35);
+      border-radius: 12px;
+      padding: 0.95rem;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .options-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(15, 29, 56, 0.92);
+      border: 1.5px solid rgba(0, 168, 255, 0.4);
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      color: var(--mecha-white);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      transition: all 0.16s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--mecha-gold);
+      background: rgba(29, 78, 216, 0.45);
+    }
+
+    .option-btn .opt-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: rgba(0, 168, 255, 0.22);
+      border: 1px solid var(--mecha-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+    }
+
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #ef4444;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
+    }
+
+    .feedback-banner {
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.92rem;
+      border-left: 4px solid var(--mecha-blue);
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .feedback-banner.ok {
+      border-left-color: #10b981;
+      background: rgba(6, 78, 59, 0.45);
+    }
+
+    .feedback-banner.err {
+      border-left-color: #ef4444;
+      background: rgba(127, 29, 29, 0.45);
+    }
+
+    /* ================= RARITY COLORS & REVEAL MODAL ================= */
+    .rarity-C { --r-color: #e2e8f0; --r-glow: rgba(226, 232, 240, 0.55); }
+    .rarity-R { --r-color: #38bdf8; --r-glow: rgba(56, 189, 248, 0.7); }
+    .rarity-SR { --r-color: #c084fc; --r-glow: rgba(192, 132, 252, 0.78); }
+    .rarity-UR { --r-color: #fbbf24; --r-glow: rgba(251, 191, 36, 0.88); }
+    .rarity-LR { --r-color: #ff4d4d; --r-glow: rgba(255, 215, 0, 0.95); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 7, 18, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: screenFadeIn 0.25s ease;
+    }
+
+    .reveal-card {
+      width: 100%;
+      max-width: 410px;
+      background: radial-gradient(circle at 50% 25%, var(--r-glow), #081022 68%);
+      border: 2.5px solid var(--r-color);
+      border-radius: 20px;
+      padding: 1.35rem;
+      text-align: center;
+      box-shadow: 0 0 45px var(--r-glow);
+      position: relative;
+      overflow: hidden;
+      animation: cardPopIn 0.45s cubic-bezier(0.17, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes cardPopIn {
+      0% { transform: scale(0.45) rotate(-6deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .reveal-card.rarity-LR::after {
+      content: "";
+      position: absolute;
+      inset: -50%;
+      background: conic-gradient(from 0deg, transparent, rgba(251, 191, 36, 0.32), transparent, rgba(239, 68, 68, 0.32), transparent);
+      animation: spinCore 5s linear infinite;
+      pointer-events: none;
+    }
+
+    .rarity-badge {
+      display: inline-block;
+      padding: 0.25rem 0.85rem;
+      border-radius: 999px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #050914;
+      background: var(--r-color);
+      box-shadow: 0 0 16px var(--r-glow);
+      margin-bottom: 0.6rem;
+    }
+
+    .mecha-art-frame {
+      width: 190px;
+      height: 190px;
+      margin: 0.4rem auto 0.8rem;
+      border-radius: 16px;
+      background: rgba(5, 11, 24, 0.72);
+      border: 1.5px solid var(--r-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      box-shadow: inset 0 0 24px var(--r-glow);
+    }
+
+    /* ================= COLLECTION GRID ================= */
+    .collection-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 0.85rem;
+    }
+
+    body.force-portrait .collection-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .suit-card {
+      background: rgba(11, 20, 38, 0.92);
+      border: 1.5px solid var(--r-color, rgba(100, 116, 139, 0.4));
+      border-radius: 14px;
+      padding: 0.75rem;
+      text-align: center;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+
+    .suit-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .suit-card.locked {
+      border-color: rgba(100, 116, 139, 0.35);
+      background: rgba(8, 13, 25, 0.85);
+    }
+
+    .suit-card.locked svg {
+      filter: brightness(0) invert(0.16);
+      opacity: 0.65;
+    }
+
+    .count-pill {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--mecha-gold);
+      color: #050914;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+    }
+
+    /* ================= MATERI, TUJUAN, LATIHAN, REFLEKSI ================= */
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .materi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 0.95rem;
+    }
+
+    body.force-portrait .materi-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .formula-box {
+      background: rgba(2, 132, 199, 0.16);
+      border: 1px solid var(--mecha-blue);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      margin: 0.55rem 0;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.92rem;
+      color: #fde68a;
+      text-align: center;
+    }
+
+    .reflection-textarea {
+      width: 100%;
+      min-height: 74px;
+      margin-top: 0.4rem;
+      background: rgba(6, 13, 28, 0.9);
+      border: 1.5px solid rgba(0, 168, 255, 0.45);
+      border-radius: 10px;
+      padding: 0.65rem;
+      color: #f8fafc;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.96rem;
+      resize: vertical;
+    }
+
+    .reflection-textarea:focus {
+      outline: none;
+      border-color: var(--mecha-gold);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 168, 255, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--mecha-blue), var(--mecha-gold));
+      transition: width 0.35s ease;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.8rem;
+    }
+
+    .stat-box-card {
+      background: rgba(10, 19, 36, 0.92);
+      border: 1.5px solid rgba(0, 168, 255, 0.4);
+      border-radius: 12px;
+      padding: 0.9rem;
+      text-align: center;
+    }
+
+    .stat-box-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--mecha-gold);
+      margin-top: 0.25rem;
+    }
+
+    .history-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.7rem;
+      background: rgba(15, 23, 42, 0.78);
+      border-radius: 8px;
+      border-left: 3px solid var(--r-color, #38bdf8);
+      font-size: 0.86rem;
+    }
+
+    /* Toast Notification */
+    #toast-msg {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      z-index: 150;
+      background: rgba(11, 22, 44, 0.96);
+      border: 1.5px solid var(--mecha-gold);
+      color: #fff;
+      padding: 0.65rem 1.2rem;
+      border-radius: 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+      transition: transform 0.28s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #toast-msg.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- SPACE & HANGAR AMBIENT BACKGROUND -->
+  <div id="space-bg">
+    <div class="grid-floor"></div>
+    <div class="planet-orb"><div class="planet-ring"></div></div>
+    <div id="stars-layer"></div>
+  </div>
+
+  <div id="app-wrapper">
+    <!-- TOP HOLOGRAPHIC HUD BAR -->
+    <header class="top-hud">
+      <div class="hud-brand" onclick="navigateTo('home')">
+        <div class="v-fin-badge">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 16L3 6L9 11L12 4L15 11L21 6L12 16Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2"/>
+            <polygon points="12,13 9,18 12,21 15,18" fill="#EF4444"/>
+          </svg>
+        </div>
+        <div class="hud-title-group">
+          <span class="hud-title">GUNDAM GACHA</span>
+          <span class="hud-sub">PROBABILITY BATTLE</span>
+        </div>
+      </div>
+
+      <div class="hud-stats-strip">
+        <div class="stat-pill" title="Kesempatan Spin Tersedia">
+          TIKET SPIN: <span class="val" id="hud-tickets">0</span>
+        </div>
+        <div class="stat-pill" title="Skor Pembelajaran">
+          SKOR: <span class="val" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill" title="Kelengkapan Koleksi Mobile Suit">
+          UNIT: <span class="val" id="hud-units">0/15</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="mecha-btn mecha-btn-sm" id="btn-bgm" onclick="toggleBGM()" title="Toggle Musik Latar Mecha">
+          BGM: ON
+        </button>
+        <button class="mecha-btn mecha-btn-sm" id="btn-sfx" onclick="toggleSFX()" title="Toggle Efek Suara Mecha">
+          SFX: ON
+        </button>
+        <button class="mecha-btn mecha-btn-sm" id="btn-orient" onclick="cycleOrientation()" title="Ganti Tampilan Portrait / Landscape">
+          VIEW: AUTO
+        </button>
+        <button class="mecha-btn mecha-btn-sm mecha-btn-primary" onclick="navigateTo('home')">
+          MENU
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="screen-container">
+      <!-- ==================== 1. MAIN MENU (HOME) ==================== -->
+      <section id="screen-home" class="screen active">
+        <div class="hero-banner">
+          <div class="hero-emblem" id="hero-gundam-icon"></div>
+          <h1 class="hero-title">GUNDAM GACHA MACHINE</h1>
+          <div class="hero-subtitle">PROBABILITY BATTLE</div>
+          <div class="hero-tagline">“MASTER THE PROBABILITY, GET YOUR GUNDAM!”</div>
+          <p style="max-width: 680px; margin: 0.8rem auto 0; color: #cbd5e1; font-size: 0.96rem;">
+            Media Pembelajaran Interaktif <strong>Matematika Wajib Kelas XI — Materi Peluang</strong>.
+            Taklukkan tantangan Ruang Sampel, Titik Sampel, Nilai Peluang, dan Frekuensi Harapan untuk mengaktifkan Mesin Gacha Mobile Suit!
+          </p>
+        </div>
+
+        <div class="menu-grid">
+          <button class="menu-card-btn start-featured" onclick="navigateTo('gacha')">
+            <div class="menu-icon-box" style="background: rgba(245,158,11,0.22); border-color: #fbbf24; font-size: 1.3rem;">▶</div>
+            <div>
+              <div class="menu-card-title" style="color: #fde68a; font-size: 1.12rem;">A. START GAME — GACHA BATTLE</div>
+              <div class="menu-card-desc">Jawab soal Peluang untuk mendapatkan Tiket Spin & koleksi 15 Mobile Suit Gundam!</div>
+            </div>
+          </button>
+
+          <button class="menu-card-btn" onclick="navigateTo('tujuan')">
+            <div class="menu-icon-box">B</div>
+            <div>
+              <div class="menu-card-title">TUJUAN PEMBELAJARAN</div>
+              <div class="menu-card-desc">Target kompetensi & capaian belajar materi Peluang Kelas XI.</div>
+            </div>
+          </button>
+
+          <button class="menu-card-btn" onclick="navigateTo('materi')">
+            <div class="menu-icon-box">C</div>
+            <div>
+              <div class="menu-card-title">MATERI PELUANG</div>
+              <div class="menu-card-desc">Rumus lengkap & contoh soal Ruang Sampel, Titik Sampel, Peluang & Frekuensi Harapan.</div>
+            </div>
+          </button>
+
+          <button class="menu-card-btn" onclick="navigateTo('latihan')">
+            <div class="menu-icon-box">D</div>
+            <div>
+              <div class="menu-card-title">LATIHAN SOAL (20 SOAL)</div>
+              <div class="menu-card-desc">Uji kemampuan dengan 20 soal pilihan ganda + kunci jawaban & pembahasan.</div>
+            </div>
+          </button>
+
+          <button class="menu-card-btn" onclick="navigateTo('refleksi')">
+            <div class="menu-icon-box">E</div>
+            <div>
+              <div class="menu-card-title">REFLEKSI PILOT</div>
+              <div class="menu-card-desc">Catatan evaluasi pengalaman belajar & pemahaman konsep peluang.</div>
+            </div>
+          </button>
+
+          <button class="menu-card-btn" onclick="navigateTo('collection')">
+            <div class="menu-icon-box">F</div>
+            <div>
+              <div class="menu-card-title">HANGAR COLLECTION</div>
+              <div class="menu-card-desc">Lihat koleksi Mobile Suit yang telah diperoleh & persentase kelengkapan.</div>
+            </div>
+          </button>
+
+          <button class="menu-card-btn" onclick="navigateTo('stats')">
+            <div class="menu-icon-box">G</div>
+            <div>
+              <div class="menu-card-title">STATISTIK & AKURASI</div>
+              <div class="menu-card-desc">Laporan total spin, akurasi menjawab soal, rarity tertinggi & riwayat gacha.</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. GACHA MACHINE & BATTLE SCREEN ==================== -->
+      <section id="screen-gacha" class="screen">
+        <div class="section-header">
+          <div>
+            <h2 style="font-size: 1.15rem; color: #38bdf8;">GACHA HANGAR TERMINAL</h2>
+            <p style="font-size: 0.85rem; color: #cbd5e1;">Pilih Level Materi → Tekan <strong>GET CHANCE</strong> → Jawab Benar → Tekan <strong>SPIN NOW</strong>!</p>
+          </div>
+          <div style="display: flex; gap: 0.45rem;">
+            <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('collection')">HANGAR (<span id="gacha-col-count">0/15</span>)</button>
+            <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('stats')">STATISTIK</button>
+          </div>
+        </div>
+
+        <!-- 4 Challenge Level Selector -->
+        <div class="level-selector-bar">
+          <button class="lvl-tab active" data-lvl="1" onclick="selectChallengeLevel(1)">
+            <div class="lvl-tag">LEVEL 1 • MUDAH</div>
+            <div class="lvl-name">SPACE SAMPLE</div>
+            <div class="lvl-topic">Ruang Sampel</div>
+          </button>
+          <button class="lvl-tab" data-lvl="2" onclick="selectChallengeLevel(2)">
+            <div class="lvl-tag">LEVEL 2 • MUDAH–SEDANG</div>
+            <div class="lvl-name">SAMPLE POINT</div>
+            <div class="lvl-topic">Titik Sampel</div>
+          </button>
+          <button class="lvl-tab" data-lvl="3" onclick="selectChallengeLevel(3)">
+            <div class="lvl-tag">LEVEL 3 • SEDANG</div>
+            <div class="lvl-name">PROBABILITY CALCULATION</div>
+            <div class="lvl-topic">Nilai Peluang</div>
+          </button>
+          <button class="lvl-tab" data-lvl="4" onclick="selectChallengeLevel(4)">
+            <div class="lvl-tag">LEVEL 4 • SEDANG–SULIT</div>
+            <div class="lvl-name">EXPECTED FREQUENCY</div>
+            <div class="lvl-topic">Frekuensi Harapan</div>
+          </button>
+        </div>
+
+        <!-- Portrait & Landscape Adaptive Split Grid -->
+        <div class="gacha-arena-grid">
+          <!-- LEFT / TOP: FUTURISTIC GACHA MACHINE -->
+          <div class="machine-stage">
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+              <span class="font-orbitron" style="font-size: 0.72rem; color: #38bdf8;">UNIT-RX GACHA POD</span>
+              <span class="font-orbitron" style="font-size: 0.72rem; color: var(--mecha-gold);">SPIN TICKET: <strong id="machine-tickets">0</strong></span>
+            </div>
+
+            <div class="gacha-machine-unit" id="gacha-machine-unit">
+              <div class="energy-beam"></div>
+              <!-- Custom SVG Futuristic Gundam Gacha Machine -->
+              <svg width="230" height="250" viewBox="0 0 230 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="podBody" x1="0" y1="0" x2="230" y2="250" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1E3A8A"/>
+                    <stop offset="50%" stop-color="#0F172A"/>
+                    <stop offset="100%" stop-color="#1E293B"/>
+                  </linearGradient>
+                  <radialGradient id="domeGlow" cx="50%" cy="45%" r="50%">
+                    <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.75"/>
+                    <stop offset="70%" stop-color="#0284C7" stop-opacity="0.25"/>
+                    <stop offset="100%" stop-color="#091226" stop-opacity="0.9"/>
+                  </radialGradient>
+                </defs>
+                <!-- Mecha Side Thrusters -->
+                <path d="M26 95L8 120L16 175L36 165Z" fill="#EF4444" stroke="#F8FAFC" stroke-width="1.5"/>
+                <path d="M204 95L222 120L214 175L194 165Z" fill="#EF4444" stroke="#F8FAFC" stroke-width="1.5"/>
+                <!-- Upper Crown & V-Fin -->
+                <path d="M55 44L115 24L175 44L165 62H65L55 44Z" fill="#F8FAFC" stroke="#00A8FF" stroke-width="2"/>
+                <path d="M115 48L62 16L96 36L115 14L134 36L168 16L115 48Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.5"/>
+                <!-- Glass Energy Dome -->
+                <circle cx="115" cy="102" r="56" fill="url(#domeGlow)" stroke="#38BDF8" stroke-width="3"/>
+                <circle cx="115" cy="102" r="47" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="6 4"/>
+                <!-- Rotating Capsules Inside Dome -->
+                <g class="capsule-core-spin">
+                  <circle cx="95" cy="86" r="14" fill="#EF4444" stroke="#FFF" stroke-width="1.5"/>
+                  <path d="M81 86H109" stroke="#FFF" stroke-width="2"/>
+                  <circle cx="135" cy="88" r="14" fill="#F59E0B" stroke="#FFF" stroke-width="1.5"/>
+                  <path d="M121 88H149" stroke="#FFF" stroke-width="2"/>
+                  <circle cx="115" cy="122" r="15" fill="#00A8FF" stroke="#FFF" stroke-width="1.5"/>
+                  <path d="M100 122H130" stroke="#FFF" stroke-width="2"/>
+                  <circle cx="115" cy="96" r="11" fill="#A855F7" stroke="#FFF" stroke-width="1.5"/>
+                </g>
+                <!-- Lower Armored Chassis -->
+                <path d="M44 152H186L198 228H32L44 152Z" fill="url(#podBody)" stroke="#00A8FF" stroke-width="2.5"/>
+                <rect x="66" y="164" width="98" height="18" rx="4" fill="#050914" stroke="#F59E0B" stroke-width="1.5"/>
+                <text x="115" y="176" text-anchor="middle" fill="#38BDF8" font-family="Orbitron, sans-serif" font-size="9" font-weight="bold">PROBABILITY CORE</text>
+                <!-- Capsule Dispenser Hatch -->
+                <rect x="85" y="190" width="60" height="30" rx="6" fill="#030712" stroke="#38BDF8" stroke-width="2"/>
+                <circle cx="115" cy="205" r="8" fill="#F59E0B" opacity="0.85"/>
+                <!-- Pedestal Base -->
+                <rect x="24" y="228" width="182" height="14" rx="5" fill="#1E40AF" stroke="#F8FAFC" stroke-width="1.5"/>
+              </svg>
+            </div>
+
+            <!-- Rarity Rate Display -->
+            <div class="rate-strip">
+              <span class="rate-chip" style="color:#e2e8f0;">C: 40%</span>
+              <span class="rate-chip" style="color:#38bdf8;">R: 30%</span>
+              <span class="rate-chip" style="color:#c084fc;">SR: 20%</span>
+              <span class="rate-chip" style="color:#fbbf24;">UR: 8%</span>
+              <span class="rate-chip" style="color:#ff6b6b;">LR: 2%</span>
+            </div>
+
+            <!-- SPIN NOW BUTTON -->
+            <button id="btn-spin-now" class="mecha-btn mecha-btn-gold spin-cta-btn" onclick="triggerGachaSpin()" disabled>
+              SPIN NOW (BUTUH 1 TIKET)
+            </button>
+          </div>
+
+          <!-- RIGHT / BOTTOM: QUESTION BATTLE PANEL -->
+          <div class="holo-card question-terminal">
+            <div>
+              <div class="q-header-bar">
+                <div>
+                  <span class="font-orbitron" id="q-level-label" style="font-size: 0.78rem; color: var(--mecha-gold);">LEVEL 1: SPACE SAMPLE</span>
+                  <div style="font-size: 0.8rem; color: #94a3b8;" id="q-status-hint">Tekan GET CHANCE untuk memunculkan misi soal!</div>
+                </div>
+                <button id="btn-get-chance" class="mecha-btn mecha-btn-primary" onclick="requestNewGachaQuestion()">
+                  GET CHANCE
+                </button>
+              </div>
+
+              <!-- Question Content Area -->
+              <div id="gacha-question-area" style="margin-top: 0.8rem;">
+                <div class="q-box" style="text-align: center; padding: 1.6rem 1rem; color: #cbd5e1;">
+                  <div class="font-orbitron" style="color: #38bdf8; font-size: 0.95rem; margin-bottom: 0.4rem;">SISTEM MENUNGGU AKTIVASI PILOT</div>
+                  Setiap <strong>1x SPIN</strong> mewajibkan <strong>1 jawaban benar</strong> pada soal Peluang Kelas XI.<br/>
+                  Klik tombol <strong>GET CHANCE</strong> di kanan atas untuk memulai!
+                </div>
+              </div>
+            </div>
+
+            <!-- Feedback & Explanation Box -->
+            <div id="gacha-feedback-area" style="display: none;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. TUJUAN PEMBELAJARAN ==================== -->
+      <section id="screen-tujuan" class="screen">
+        <div class="section-header">
+          <h2 style="color: #38bdf8; font-size: 1.2rem;">B. TUJUAN PEMBELAJARAN</h2>
+          <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('home')">← KEMBALI KE MENU</button>
+        </div>
+        <div class="holo-card" style="margin-bottom: 1rem;">
+          <p style="color: #cbd5e1; margin-bottom: 0.9rem;">
+            Setelah memainkan game edukasi <strong>GUNDAM GACHA MACHINE: PROBABILITY BATTLE</strong>, peserta didik kelas XI diharapkan mampu mencapai kompetensi berikut:
+          </p>
+          <div class="materi-grid" id="objectives-list"></div>
+        </div>
+        <div style="text-align: center;">
+          <button class="mecha-btn mecha-btn-gold" onclick="navigateTo('materi')">LANJUT KE MATERI PELUANG →</button>
+        </div>
+      </section>
+
+      <!-- ==================== 4. MATERI PEMBELAJARAN ==================== -->
+      <section id="screen-materi" class="screen">
+        <div class="section-header">
+          <h2 style="color: #38bdf8; font-size: 1.2rem;">C. MATERI PELUANG (KELAS XI)</h2>
+          <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('home')">← KEMBALI KE MENU</button>
+        </div>
+
+        <div class="materi-grid">
+          <!-- 1. Ruang Sampel -->
+          <div class="holo-card">
+            <span class="lvl-tag">MATERI 01</span>
+            <h3 style="color: #fff; font-size: 1.05rem; margin: 0.2rem 0 0.5rem;">1. RUANG SAMPEL</h3>
+            <p style="color: #cbd5e1; font-size: 0.94rem;">
+              <strong>Pengertian:</strong> Ruang sampel adalah himpunan semua hasil yang mungkin terjadi dalam suatu percobaan acak. Biasanya dilambangkan dengan huruf <strong>S</strong>.
+            </p>
+            <div class="formula-box">S = { semua hasil yang mungkin }</div>
+            <div style="background: rgba(15,23,42,0.8); padding: 0.75rem; border-radius: 10px; font-size: 0.92rem;">
+              <strong style="color: #38bdf8;">Contoh:</strong><br/>
+              Pada pelemparan sebuah dadu bermata enam, ruang sampelnya adalah:<br/>
+              <strong>S = {1, 2, 3, 4, 5, 6}</strong><br/>
+              Banyak anggota ruang sampel: <strong>n(S) = 6</strong>.
+            </div>
+          </div>
+
+          <!-- 2. Titik Sampel -->
+          <div class="holo-card">
+            <span class="lvl-tag">MATERI 02</span>
+            <h3 style="color: #fff; font-size: 1.05rem; margin: 0.2rem 0 0.5rem;">2. TITIK SAMPEL</h3>
+            <p style="color: #cbd5e1; font-size: 0.94rem;">
+              <strong>Pengertian:</strong> Titik sampel adalah setiap anggota tunggal yang berada di dalam ruang sampel suatu percobaan.
+            </p>
+            <div class="formula-box">Titik Sampel ∈ Ruang Sampel (S)</div>
+            <div style="background: rgba(15,23,42,0.8); padding: 0.75rem; border-radius: 10px; font-size: 0.92rem;">
+              <strong style="color: #38bdf8;">Contoh:</strong><br/>
+              Pada pelemparan sebuah koin, ruang sampelnya adalah:<br/>
+              <strong>S = {Angka, Gambar}</strong><br/>
+              Titik sampelnya adalah <strong>Angka</strong> dan <strong>Gambar</strong>.
+            </div>
+          </div>
+
+          <!-- 3. Nilai Peluang -->
+          <div class="holo-card">
+            <span class="lvl-tag">MATERI 03</span>
+            <h3 style="color: #fff; font-size: 1.05rem; margin: 0.2rem 0 0.5rem;">3. NILAI PELUANG</h3>
+            <p style="color: #cbd5e1; font-size: 0.94rem;">
+              <strong>Pengertian:</strong> Peluang adalah ukuran kemungkinan terjadinya suatu kejadian A dari seluruh ruang sampel S, dengan rentang nilai <strong>0 ≤ P(A) ≤ 1</strong>.
+            </p>
+            <div class="formula-box">P(A) = n(A) / n(S)</div>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem;">
+              Keterangan: <strong>P(A)</strong> = Peluang kejadian A, <strong>n(A)</strong> = Banyak titik sampel kejadian A, <strong>n(S)</strong> = Banyak anggota ruang sampel.
+            </p>
+            <div style="background: rgba(15,23,42,0.8); padding: 0.75rem; border-radius: 10px; font-size: 0.92rem;">
+              <strong style="color: #38bdf8;">Contoh:</strong><br/>
+              Sebuah dadu dilempar satu kali. Kejadian muncul angka genap A = {2, 4, 6} sehingga n(A) = 3 dan n(S) = 6.<br/>
+              <strong>P(A) = 3/6 = 1/2</strong>.
+            </div>
+          </div>
+
+          <!-- 4. Frekuensi Harapan -->
+          <div class="holo-card">
+            <span class="lvl-tag">MATERI 04</span>
+            <h3 style="color: #fff; font-size: 1.05rem; margin: 0.2rem 0 0.5rem;">4. FREKUENSI HARAPAN</h3>
+            <p style="color: #cbd5e1; font-size: 0.94rem;">
+              <strong>Pengertian:</strong> Frekuensi harapan adalah banyaknya kejadian yang diharapkan muncul dalam sejumlah percobaan berulang sebanyak <strong>n</strong> kali.
+            </p>
+            <div class="formula-box">Fh = P(A) × n</div>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem;">
+              Keterangan: <strong>Fh</strong> = Frekuensi harapan, <strong>P(A)</strong> = Peluang kejadian, <strong>n</strong> = Banyak percobaan.
+            </p>
+            <div style="background: rgba(15,23,42,0.8); padding: 0.75rem; border-radius: 10px; font-size: 0.92rem;">
+              <strong style="color: #38bdf8;">Contoh:</strong><br/>
+              Sebuah koin dilempar sebanyak 100 kali. Peluang muncul angka P(A) = 1/2.<br/>
+              <strong>Fh = 1/2 × 100 = 50 kali</strong>.
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 1.1rem; display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap;">
+          <button class="mecha-btn mecha-btn-primary" onclick="navigateTo('latihan')">COBA 20 LATIHAN SOAL →</button>
+          <button class="mecha-btn mecha-btn-gold" onclick="navigateTo('gacha')">MULAI GACHA BATTLE →</button>
+        </div>
+      </section>
+
+      <!-- ==================== 5. LATIHAN SOAL (20 SOAL) ==================== -->
+      <section id="screen-latihan" class="screen">
+        <div class="section-header">
+          <div>
+            <h2 style="color: #38bdf8; font-size: 1.2rem;">D. LATIHAN SOAL PELUANG (20 SOAL)</h2>
+            <p style="font-size: 0.85rem; color: #cbd5e1;">5 Ruang Sampel • 5 Titik Sampel • 5 Nilai Peluang • 5 Frekuensi Harapan</p>
+          </div>
+          <div style="display: flex; gap: 0.45rem;">
+            <button class="mecha-btn mecha-btn-sm mecha-btn-red" onclick="resetPracticeQuiz()">ULANGI LATIHAN</button>
+            <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('home')">← MENU</button>
+          </div>
+        </div>
+
+        <div class="holo-card" id="practice-container"></div>
+      </section>
+
+      <!-- ==================== 6. REFLEKSI ==================== -->
+      <section id="screen-refleksi" class="screen">
+        <div class="section-header">
+          <div>
+            <h2 style="color: #38bdf8; font-size: 1.2rem;">E. REFLEKSI PEMBELAJARAN PILOT</h2>
+            <p style="font-size: 0.85rem; color: #cbd5e1;">Isi jawaban refleksimu di bawah ini (tersimpan otomatis di browser).</p>
+          </div>
+          <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('home')">← MENU</button>
+        </div>
+
+        <div class="holo-card">
+          <div id="reflection-form-list" style="display: flex; flex-direction: column; gap: 0.9rem;"></div>
+          <div style="margin-top: 1.1rem; display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center;">
+            <button class="mecha-btn mecha-btn-gold" onclick="saveReflection()">SIMPAN REFLEKSI</button>
+            <span id="reflection-status" style="font-size: 0.86rem; color: #10b981;"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. HANGAR COLLECTION ==================== -->
+      <section id="screen-collection" class="screen">
+        <div class="section-header">
+          <div>
+            <h2 style="color: #38bdf8; font-size: 1.2rem;">F. MOBILE SUIT HANGAR COLLECTION</h2>
+            <p style="font-size: 0.85rem; color: #cbd5e1;">Unit yang belum didapatkan tampil sebagai siluet rahasia.</p>
+          </div>
+          <div style="display: flex; gap: 0.45rem;">
+            <button class="mecha-btn mecha-btn-sm mecha-btn-gold" onclick="navigateTo('gacha')">GACHA LAGI</button>
+            <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('home')">← MENU</button>
+          </div>
+        </div>
+
+        <div class="holo-card" style="margin-bottom: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+            <span class="font-orbitron" style="font-size: 0.85rem;">KELENGKAPAN HANGAR: <strong id="col-unique-text" style="color: var(--mecha-gold);">0 / 15</strong></span>
+            <span class="font-orbitron" style="font-size: 0.85rem; color: #38bdf8;" id="col-percent-text">0%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="col-progress-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="collection-grid" id="collection-grid"></div>
+      </section>
+
+      <!-- ==================== 8. STATISTIK AKHIR ==================== -->
+      <section id="screen-stats" class="screen">
+        <div class="section-header">
+          <div>
+            <h2 style="color: #38bdf8; font-size: 1.2rem;">G. STATISTIK & REKAP PILOT</h2>
+            <p style="font-size: 0.85rem; color: #cbd5e1;">Ringkasan performa gacha dan pemahaman materi Peluang.</p>
+          </div>
+          <div style="display: flex; gap: 0.45rem;">
+            <button class="mecha-btn mecha-btn-sm mecha-btn-red" onclick="openResetConfirm()">RESET DATA</button>
+            <button class="mecha-btn mecha-btn-sm" onclick="navigateTo('home')">← MENU</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="final-stats-grid" style="margin-bottom: 1rem;"></div>
+
+        <div class="holo-card" style="margin-bottom: 1rem; border-color: var(--mecha-gold);">
+          <div class="font-orbitron" style="color: var(--mecha-gold); font-size: 0.85rem; margin-bottom: 0.35rem;">PESAN MOTIVASI KOMANDAN HANGAR</div>
+          <p id="motivation-message" style="font-size: 1rem; color: #f8fafc;"></p>
+        </div>
+
+        <div class="holo-card">
+          <div class="font-orbitron" style="color: #38bdf8; font-size: 0.85rem; margin-bottom: 0.6rem;">RIWAYAT HASIL GACHA TERAKHIR</div>
+          <div class="history-list" id="gacha-history-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== GACHA REVEAL MODAL ==================== -->
+  <div class="modal-backdrop" id="reveal-modal">
+    <div class="reveal-card rarity-C" id="reveal-card-box">
+      <div class="rarity-badge" id="reveal-rarity-badge">COMMON (C)</div>
+      <div class="font-orbitron" style="font-size: 0.74rem; color: #cbd5e1;" id="reveal-drop-rate">DROP RATE: 40%</div>
+
+      <div class="mecha-art-frame" id="reveal-art-slot"></div>
+
+      <h3 class="font-orbitron" id="reveal-suit-name" style="font-size: 1.25rem; color: #fff; margin-bottom: 0.25rem; position: relative; z-index: 2;">
+        RX-78-2 GUNDAM
+      </h3>
+      <p id="reveal-suit-desc" style="font-size: 0.86rem; color: #e2e8f0; margin-bottom: 1rem; position: relative; z-index: 2;">
+        Unit Mobile Suit berhasil dipanggil dari kapsul probabilitas!
+      </p>
+
+      <button class="mecha-btn mecha-btn-gold" style="width: 100%; position: relative; z-index: 2;" onclick="closeRevealModal()">
+        ADD TO COLLECTION
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== RESET CONFIRMATION MODAL ==================== -->
+  <div class="modal-backdrop" id="reset-modal">
+    <div class="holo-card" style="max-width: 380px; text-align: center; border-color: var(--mecha-red);">
+      <h3 style="color: var(--mecha-red); margin-bottom: 0.5rem;">KONFIRMASI RESET DATA</h3>
+      <p style="font-size: 0.92rem; color: #cbd5e1; margin-bottom: 1rem;">
+        Semua koleksi Gundam, tiket spin, statistik soal, dan catatan refleksi akan dihapus permanen. Lanjutkan?
+      </p>
+      <div style="display: flex; gap: 0.6rem; justify-content: center;">
+        <button class="mecha-btn mecha-btn-red" onclick="confirmResetAllData()">YA, RESET</button>
+        <button class="mecha-btn" onclick="closeResetConfirm()">BATAL</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-msg"></div>
+
+  <script>
+    /* =====================================================================
+       1. WEB AUDIO API — PROCEDURAL MECHA BGM & SOUND EFFECTS ENGINE
+       ===================================================================== */
+    class MechaAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.bgmEnabled = true;
+        this.sfxEnabled = true;
+        this.currentMode = 'menu'; // 'menu' | 'battle'
+        this.bgmTimer = null;
+        this.stepIndex = 0;
+        this.isStarted = false;
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (!this.isStarted && this.ctx) {
+          this.isStarted = true;
+          this.startBGMLoop();
+        }
+      }
+
+      playTone(freq, duration, type = 'sawtooth', gainVal = 0.08, slideTo = null, delay = 0) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2400, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      // Mecha Button Click SFX (Hydraulic Servo + HUD Beep)
+      playButtonSFX() {
+        this.initContext();
+        if (!this.sfxEnabled || !this.ctx) return;
+        this.playTone(980, 0.065, 'square', 0.07, 1480, 0);
+        this.playTone(220, 0.09, 'sawtooth', 0.06, 110, 0.02);
+      }
+
+      // Correct Answer SFX (Target Lock-On Harmonic Chime)
+      playCorrectSFX() {
+        this.initContext();
+        if (!this.sfxEnabled || !this.ctx) return;
+        this.playTone(523.25, 0.12, 'triangle', 0.12, null, 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.12, null, 0.09);
+        this.playTone(783.99, 0.14, 'triangle', 0.13, null, 0.18);
+        this.playTone(1046.5, 0.28, 'sawtooth', 0.11, 1060, 0.27);
+      }
+
+      // Wrong Answer SFX (Cockpit Warning Buzzer)
+      playWrongSFX() {
+        this.initContext();
+        if (!this.sfxEnabled || !this.ctx) return;
+        this.playTone(185, 0.18, 'sawtooth', 0.13, 140, 0);
+        this.playTone(155, 0.26, 'sawtooth', 0.14, 110, 0.18);
+      }
+
+      // Gacha Capsule Spin-Up Turbine SFX
+      playSpinChargeSFX() {
+        this.initContext();
+        if (!this.sfxEnabled || !this.ctx) return;
+        for (let i = 0; i < 12; i++) {
+          const baseFreq = 180 + i * 55;
+          this.playTone(baseFreq, 0.11, 'sawtooth', 0.08, baseFreq * 1.25, i * 0.11);
+        }
+        this.playTone(120, 1.35, 'triangle', 0.12, 880, 0);
+      }
+
+      // Rarity Reveal Fanfare
+      playRevealSFX(rarity) {
+        this.initContext();
+        if (!this.sfxEnabled || !this.ctx) return;
+        if (rarity === 'C') {
+          this.playTone(440, 0.2, 'triangle', 0.11, null, 0);
+          this.playTone(554.37, 0.3, 'triangle', 0.11, null, 0.15);
+        } else if (rarity === 'R') {
+          this.playTone(523.25, 0.16, 'sawtooth', 0.1, null, 0);
+          this.playTone(659.25, 0.16, 'sawtooth', 0.1, null, 0.13);
+          this.playTone(783.99, 0.35, 'sawtooth', 0.12, null, 0.26);
+        } else if (rarity === 'SR') {
+          [440, 554.37, 659.25, 880].forEach((f, idx) => {
+            this.playTone(f, 0.22, 'sawtooth', 0.11, null, idx * 0.11);
+          });
+        } else if (rarity === 'UR') {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+            this.playTone(f, 0.28, 'sawtooth', 0.12, null, idx * 0.1);
+          });
+        } else {
+          // LEGENDARY CINEMATIC BEAM + HEROIC CHORD
+          this.playTone(110, 0.65, 'sawtooth', 0.15, 880, 0);
+          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, idx) => {
+            this.playTone(f, 0.45, 'sawtooth', 0.13, null, 0.22 + idx * 0.09);
+          });
+        }
+      }
+
+      setMode(mode) {
+        if (this.currentMode !== mode) {
+          this.currentMode = mode;
+          this.stepIndex = 0;
+          if (this.isStarted) {
+            this.startBGMLoop();
+          }
+        }
+      }
+
+      startBGMLoop() {
+        if (this.bgmTimer) clearInterval(this.bgmTimer);
+        // Menu BGM: Heroic Space Hangar Anthem (116 BPM -> 260ms eighth notes)
+        // Battle BGM: High-Alert Tactical Mecha Combat (142 BPM -> 210ms eighth notes)
+        const intervalMs = this.currentMode === 'battle' ? 205 : 265;
+
+        const menuBass = [110, 110, 146.83, 130.81, 98, 98, 130.81, 146.83];
+        const menuLead = [440, 0, 523.25, 659.25, 587.33, 0, 493.88, 523.25, 392, 0, 440, 523.25, 659.25, 783.99, 659.25, 587.33];
+
+        const battleBass = [82.41, 82.41, 164.81, 82.41, 98, 98, 196, 110, 82.41, 82.41, 164.81, 82.41, 123.47, 110, 98, 73.42];
+        const battleLead = [329.63, 392, 493.88, 659.25, 587.33, 493.88, 440, 392, 329.63, 493.88, 659.25, 783.99, 739.99, 659.25, 587.33, 493.88];
+
+        this.bgmTimer = setInterval(() => {
+          if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+          const idx = this.stepIndex++;
+
+          if (this.currentMode === 'menu') {
+            const bFreq = menuBass[idx % menuBass.length];
+            const lFreq = menuLead[idx % menuLead.length];
+            this.playTone(bFreq, 0.22, 'triangle', 0.045);
+            if (lFreq > 0) {
+              this.playTone(lFreq, 0.24, 'sawtooth', 0.028);
+            }
+          } else {
+            const bFreq = battleBass[idx % battleBass.length];
+            const lFreq = battleLead[idx % battleLead.length];
+            this.playTone(bFreq, 0.17, 'sawtooth', 0.052);
+            if (idx % 2 === 0) {
+              this.playTone(lFreq, 0.16, 'square', 0.028);
+            }
+          }
+        }, intervalMs);
+      }
+    }
+
+    const audioFX = new MechaAudioEngine();
+
+    /* =====================================================================
+       2. MOBILE SUIT DATABASE & PROCEDURAL MECHA SVG GENERATOR (15 UNITS)
+       ===================================================================== */
+    const RARITY_CONFIG = {
+      C:  { code: 'C',  label: 'COMMON (C)',      rate: 40, color: '#e2e8f0' },
+      R:  { code: 'R',  label: 'RARE (R)',        rate: 30, color: '#38bdf8' },
+      SR: { code: 'SR', label: 'SUPER RARE (SR)', rate: 20, color: '#c084fc' },
+      UR: { code: 'UR', label: 'ULTRA RARE (UR)', rate: 8,  color: '#fbbf24' },
+      LR: { code: 'LR', label: 'LEGENDARY (LR)',  rate: 2,  color: '#ff4d4d' }
+    };
+
+    const MOBILE_SUITS = [
+      // COMMON (40%)
+      { id: 'gm',         name: 'RGM-79 GM',                rarity: 'C',  primary: '#ef4444', secondary: '#f8fafc', visor: '#38bdf8', crest: 'visor', desc: 'Mobile Suit produksi massal Federasi Bumi yang tangguh dan serbaguna.' },
+      { id: 'zaku2',      name: 'MS-06 Zaku II',            rarity: 'C',  primary: '#22c55e', secondary: '#15803d', visor: '#f43f5e', crest: 'mono',  desc: 'Unit ikonik Zeon dengan sensor mono-eye merah menyala di medan angkasa.' },
+      { id: 'leo',        name: 'OZ-06MS Leo',              rarity: 'C',  primary: '#4d7c0f', secondary: '#a3e635', visor: '#f59e0b', crest: 'visor', desc: 'Mobile Suit tempur standar dengan mobilitas darat dan antariksa yang stabil.' },
+
+      // RARE (30%)
+      { id: 'aerial',     name: 'Gundam Aerial',            rarity: 'R',  primary: '#f8fafc', secondary: '#2563eb', visor: '#38bdf8', crest: 'vfin',  desc: 'Dilengkapi teknologi GUND-Bit Shield yang mampu menahan serangan laser.' },
+      { id: 'exia',       name: 'Gundam Exia',              rarity: 'R',  primary: '#f8fafc', secondary: '#0284c7', visor: '#10b981', crest: 'vfin',  desc: 'Spesialis pertarungan jarak dekat berkecepatan tinggi dengan GN Drive.' },
+      { id: 'barbatos',   name: 'Gundam Barbatos',          rarity: 'R',  primary: '#f8fafc', secondary: '#1e3a8a', visor: '#22c55e', crest: 'horn',  desc: 'Gundam Frame legendaris dengan tanduk emas besar dan kekuatan fisik buas.' },
+
+      // SUPER RARE (20%)
+      { id: 'dynames',    name: 'Gundam Dynames',           rarity: 'SR', primary: '#16a34a', secondary: '#f8fafc', visor: '#f59e0b', crest: 'vfin',  desc: 'Unit penembak jitu jarak ultra-jauh dengan akurasi bidikan tanpa tanding.' },
+      { id: 'wingzero',   name: 'Gundam Wing Zero',         rarity: 'SR', primary: '#f8fafc', secondary: '#1d4ed8', visor: '#10b981', crest: 'wing',  desc: 'Dilengkapi ZERO System dan sayap malaikat yang mendominasi langit.' },
+      { id: 'freedom',    name: 'Gundam Freedom',           rarity: 'SR', primary: '#f8fafc', secondary: '#1e40af', visor: '#38bdf8', crest: 'wing',  desc: 'Mobile Suit bertenaga nuklir dengan mode HiMAT Full Burst yang dahsyat.' },
+
+      // ULTRA RARE (8%)
+      { id: 'unicorn',    name: 'Unicorn Gundam',           rarity: 'UR', primary: '#f8fafc', secondary: '#f43f5e', visor: '#ef4444', crest: 'horn',  desc: 'NT-D System aktif! Psycho-Frame memancarkan energi merah yang membelah dimensi.' },
+      { id: 'lupusrex',   name: 'Gundam Barbatos Lupus Rex',rarity: 'UR', primary: '#f8fafc', secondary: '#eab308', visor: '#ef4444', crest: 'horn',  desc: 'Wujud raja serigala dengan cakar emas raksasa dan refleks Alaya-Vijnana.' },
+      { id: '00raiser',   name: 'Gundam 00 Raiser',         rarity: 'UR', primary: '#f8fafc', secondary: '#0284c7', visor: '#38bdf8', crest: 'wing',  desc: 'Twin Drive System sinkronisasi penuh dengan partikel GN kuantum murni.' },
+
+      // LEGENDARY (2%)
+      { id: 'rx78',       name: 'RX-78-2 Gundam',           rarity: 'LR', primary: '#f8fafc', secondary: '#2563eb', visor: '#f59e0b', crest: 'vfin',  desc: 'Sang Legenda White Devil! Pelopor seluruh Mobile Suit di medan perang luar angkasa.' },
+      { id: 'strikefree', name: 'Strike Freedom Gundam',    rarity: 'LR', primary: '#f8fafc', secondary: '#f59e0b', visor: '#38bdf8', crest: 'wing',  desc: 'Rangka emas bersinar dengan sayap Super DRAGOON yang menyapu seluruh armada.' },
+      { id: 'godgundam',  name: 'God Gundam',               rarity: 'LR', primary: '#f8fafc', secondary: '#ef4444', visor: '#fbbf24', crest: 'wing',  desc: 'Tangan membara dengan kekuatan Sekiha Tenkyoken dan aura cincin energi emas!' }
+    ];
+
+    function buildMechaSVG(suit, size = 140) {
+      const wingMarkup = suit.crest === 'wing'
+        ? `<path d="M55 78L12 36L28 96L55 104Z" fill="${suit.secondary}" stroke="#F59E0B" stroke-width="2"/>
+           <path d="M145 78L188 36L172 96L145 104Z" fill="${suit.secondary}" stroke="#F59E0B" stroke-width="2"/>`
+        : `<path d="M58 84L30 68L36 108L58 112Z" fill="${suit.secondary}" stroke="#F8FAFC" stroke-width="1.5"/>
+           <path d="M142 84L170 68L164 108L142 112Z" fill="${suit.secondary}" stroke="#F8FAFC" stroke-width="1.5"/>`;
+
+      let headCrest = '';
+      if (suit.crest === 'vfin') {
+        headCrest = `<path d="M100 44L62 18L88 34L100 14L112 34L138 18L100 44Z" fill="#F59E0B" stroke="#FFF" stroke-width="1.4"/>`;
+      } else if (suit.crest === 'horn') {
+        headCrest = `<path d="M100 42L68 10L93 30L100 6L107 30L132 10L100 42Z" fill="#FBBF24" stroke="#FFF" stroke-width="1.5"/>`;
+      } else if (suit.crest === 'wing') {
+        headCrest = `<path d="M100 44L54 14L84 34L100 12L116 34L146 14L100 44Z" fill="#F59E0B" stroke="#FFF" stroke-width="1.5"/>`;
+      } else if (suit.crest === 'mono') {
+        headCrest = `<path d="M100 24L95 10L105 10Z" fill="#F8FAFC"/>`;
+      }
+
+      const eyeMarkup = suit.crest === 'mono'
+        ? `<rect x="76" y="45" width="48" height="10" rx="4" fill="#090D16"/>
+           <circle cx="100" cy="50" r="5" fill="${suit.visor}"/>`
+        : `<polygon points="78,46 96,51 80,54" fill="${suit.visor}"/>
+           <polygon points="122,46 104,51 120,54" fill="${suit.visor}"/>`;
+
+      const haloRing = suit.rarity === 'LR'
+        ? `<circle cx="100" cy="95" r="78" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="10 6" opacity="0.75"/>`
+        : '';
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          ${haloRing}
+          ${wingMarkup}
+          <!-- Torso Armor -->
+          <path d="M62 78H138L130 142H70L62 78Z" fill="${suit.secondary}" stroke="#F8FAFC" stroke-width="2"/>
+          <path d="M74 84H126L120 116H80L74 84Z" fill="${suit.primary}" stroke="#0F172A" stroke-width="1.5"/>
+          <!-- Chest Vents & Core -->
+          <rect x="78" y="90" width="14" height="10" rx="2" fill="#F59E0B"/>
+          <rect x="108" y="90" width="14" height="10" rx="2" fill="#F59E0B"/>
+          <polygon points="100,104 92,116 100,126 108,116" fill="#EF4444" stroke="#FFF" stroke-width="1"/>
+          <!-- Waist & Thruster Skirt -->
+          <path d="M68 142H132L142 174H106L100 158L94 174H58L68 142Z" fill="${suit.primary}" stroke="#00A8FF" stroke-width="1.8"/>
+          <!-- Mecha Head -->
+          <rect x="74" y="28" width="52" height="44" rx="10" fill="${suit.primary}" stroke="#F8FAFC" stroke-width="2"/>
+          ${eyeMarkup}
+          <!-- Faceplate Mouth Guard -->
+          <polygon points="84,57 116,57 110,70 90,70" fill="#CBD5E1" stroke="#334155" stroke-width="1.2"/>
+          ${headCrest}
+        </svg>
+      `;
+    }
+
+    /* =====================================================================
+       3. BANK SOAL MATEMATIKA WAJIB KELAS XI — MATERI PELUANG
+       ===================================================================== */
+    // Gacha Battle Question Bank (Grouped by 4 Levels)
+    const GACHA_QUESTIONS = {
+      1: [
+        {
+          q: "Dua buah koin dilempar bersamaan satu kali. Banyak anggota ruang sampel n(S) dari percobaan tersebut adalah...",
+          opts: ["2", "4", "6", "8"],
+          ans: 1,
+          exp: "Setiap koin memiliki 2 sisi (A, G). Untuk 2 koin: S = {(A,A), (A,G), (G,A), (G,G)}, sehingga n(S) = 2² = 4."
+        },
+        {
+          q: "Sebuah dadu bermata enam dan sebuah koin dilempar bersama-sama satu kali. Banyaknya anggota ruang sampel adalah...",
+          opts: ["8", "10", "12", "36"],
+          ans: 2,
+          exp: "n(S) dadu = 6 dan n(S) koin = 2. Dengan aturan perkalian, n(S) = 6 × 2 = 12."
+        },
+        {
+          q: "Tiga buah mata uang logam dilempar serentak sebanyak satu kali. Banyak anggota ruang sampelnya adalah...",
+          opts: ["3", "6", "8", "9"],
+          ans: 2,
+          exp: "Untuk 3 koin, banyak anggota ruang sampel adalah n(S) = 2³ = 8."
+        },
+        {
+          q: "Dua buah dadu bermata enam dilempar bersamaan satu kali. Banyak anggota ruang sampel n(S) adalah...",
+          opts: ["12", "18", "24", "36"],
+          ans: 3,
+          exp: "Dadu pertama memiliki 6 hasil dan dadu kedua memiliki 6 hasil, maka n(S) = 6 × 6 = 36."
+        },
+        {
+          q: "Dalam sebuah kotak terdapat 4 bola merah dan 3 bola biru. Jika diambil 1 bola secara acak, banyak anggota ruang sampelnya adalah...",
+          opts: ["4", "3", "7", "12"],
+          ans: 2,
+          exp: "Total seluruh bola di dalam kotak adalah 4 + 3 = 7 bola, sehingga n(S) = 7."
+        },
+        {
+          q: "Sebuah kartu diambil secara acak dari satu set kartu bridge (remi) lengkap tanpa joker. Nilai n(S) adalah...",
+          opts: ["13", "26", "48", "52"],
+          ans: 3,
+          exp: "Satu set kartu bridge lengkap terdiri atas 4 jenis dengan masing-masing 13 kartu, sehingga n(S) = 52."
+        }
+      ],
+      2: [
+        {
+          q: "Pada pelemparan dua buah koin, himpunan titik sampel untuk kejadian munculnya tepat satu gambar adalah...",
+          opts: ["{(A, A)}", "{(A, G), (G, A)}", "{(G, G)}", "{(A, A), (G, G)}"],
+          ans: 1,
+          exp: "Ruang sampel S = {(A,A), (A,G), (G,A), (G,G)}. Kejadian tepat satu gambar adalah (A,G) dan (G,A)."
+        },
+        {
+          q: "Sebuah dadu dilempar satu kali. Titik sampel yang merupakan kejadian munculnya mata dadu bilangan prima adalah...",
+          opts: ["{1, 3, 5}", "{2, 3, 5}", "{2, 4, 6}", "{1, 2, 3, 5}"],
+          ans: 1,
+          exp: "Bilangan prima pada mata dadu {1, 2, 3, 4, 5, 6} adalah 2, 3, dan 5 (angka 1 bukan bilangan prima)."
+        },
+        {
+          q: "Pada pelemparan dua buah dadu, banyaknya titik sampel untuk kejadian munculnya mata dadu berjumlah 7 adalah...",
+          opts: ["4", "5", "6", "7"],
+          ans: 2,
+          exp: "Pasangan berjumlah 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). Total ada 6 titik sampel."
+        },
+        {
+          q: "Tiga buah koin dilempar sekali. Banyaknya titik sampel untuk kejadian muncul paling sedikit 2 angka adalah...",
+          opts: ["3", "4", "5", "6"],
+          ans: 1,
+          exp: "Paling sedikit 2 angka berarti 2 angka atau 3 angka: {(A,A,G), (A,G,A), (G,A,A), (A,A,A)} = 4 titik sampel."
+        },
+        {
+          q: "Pada pelemparan dua buah dadu, banyaknya titik sampel munculnya kedua mata dadu kembar (sama) adalah...",
+          opts: ["2", "4", "6", "12"],
+          ans: 2,
+          exp: "Titik sampel dadu kembar adalah (1,1), (2,2), (3,3), (4,4), (5,5), (6,6), berjumlah 6 titik sampel."
+        },
+        {
+          q: "Sebuah huruf dipilih secara acak dari kata 'GUNDAM'. Banyak titik sampel munculnya huruf vokal adalah...",
+          opts: ["1", "2", "3", "4"],
+          ans: 1,
+          exp: "Huruf pada kata G-U-N-D-A-M berjumlah 6, dengan huruf vokal yaitu U dan A (2 titik sampel)."
+        }
+      ],
+      3: [
+        {
+          q: "Sebuah dadu dilempar satu kali. Peluang munculnya mata dadu kelipatan 3 adalah...",
+          opts: ["1/6", "1/3", "1/2", "2/3"],
+          ans: 1,
+          exp: "Kelipatan 3 pada dadu: A = {3, 6} → n(A) = 2. Ruang sampel n(S) = 6. Maka P(A) = 2/6 = 1/3."
+        },
+        {
+          q: "Dalam kotak berisi 5 kelereng merah dan 3 kelereng putih diambil 1 kelereng secara acak. Peluang terambil kelereng putih adalah...",
+          opts: ["3/5", "5/8", "3/8", "1/3"],
+          ans: 2,
+          exp: "n(Putih) = 3, n(S) = 5 + 3 = 8. Jadi P(Putih) = n(Putih)/n(S) = 3/8."
+        },
+        {
+          q: "Dua buah dadu dilempar bersamaan satu kali. Peluang munculnya kedua mata dadu berjumlah 10 adalah...",
+          opts: ["1/12", "1/9", "1/6", "5/36"],
+          ans: 0,
+          exp: "Berjumlah 10: {(4,6), (5,5), (6,4)} → n(A) = 3. n(S) = 36. Maka P(A) = 3/36 = 1/12."
+        },
+        {
+          q: "Tiga koin dilempar bersamaan satu kali. Peluang munculnya ketiganya gambar adalah...",
+          opts: ["1/8", "3/8", "1/4", "1/2"],
+          ans: 0,
+          exp: "Ketiganya gambar hanya {(G,G,G)} → n(A) = 1. n(S) = 8. Maka P(A) = 1/8."
+        },
+        {
+          q: "Dari satu set kartu bridge (52 kartu) diambil 1 kartu secara acak. Peluang terambil kartu As adalah...",
+          opts: ["1/52", "1/26", "1/13", "4/13"],
+          ans: 2,
+          exp: "Terdapat 4 kartu As dalam 52 kartu bridge. P(As) = 4/52 = 1/13."
+        },
+        {
+          q: "Peluang seorang pilot gacha mendapatkan unit Rare adalah 0,30. Peluang pilot tersebut TIDAK mendapatkan unit Rare adalah...",
+          opts: ["0,30", "0,50", "0,70", "0,80"],
+          ans: 2,
+          exp: "Peluang komplemen P(A') = 1 - P(A) = 1 - 0,30 = 0,70."
+        }
+      ],
+      4: [
+        {
+          q: "Sebuah dadu bermata enam dilempar sebanyak 120 kali. Frekuensi harapan munculnya mata dadu kurang dari 3 adalah...",
+          opts: ["20 kali", "30 kali", "40 kali", "60 kali"],
+          ans: 2,
+          exp: "Mata dadu < 3 adalah {1, 2} → P(A) = 2/6 = 1/3. Fh = P(A) × n = 1/3 × 120 = 40 kali."
+        },
+        {
+          q: "Dua buah koin dilempar bersama-sama sebanyak 80 kali. Frekuensi harapan munculnya kedua sisi yang sama adalah...",
+          opts: ["20 kali", "40 kali", "50 kali", "60 kali"],
+          ans: 1,
+          exp: "Sisi sama = {(A,A), (G,G)} → P(A) = 2/4 = 1/2. Fh = 1/2 × 80 = 40 kali."
+        },
+        {
+          q: "Peluang seorang siswa lulus ujian simulasi robotika adalah 0,85. Jika terdapat 200 siswa yang mengikuti ujian, banyak siswa yang diperkirakan lulus adalah...",
+          opts: ["150 siswa", "160 siswa", "170 siswa", "185 siswa"],
+          ans: 2,
+          exp: "Fh = P(A) × n = 0,85 × 200 = 170 siswa."
+        },
+        {
+          q: "Dua buah dadu dilempar serentak sebanyak 180 kali. Frekuensi harapan munculnya mata dadu berjumlah 8 adalah...",
+          opts: ["15 kali", "20 kali", "25 kali", "30 kali"],
+          ans: 2,
+          exp: "Jumlah 8: {(2,6),(3,5),(4,4),(5,3),(6,2)} → n(A) = 5, P(A) = 5/36. Fh = 5/36 × 180 = 25 kali."
+        },
+        {
+          q: "Dalam sebuah mesin gacha, peluang mendapatkan Gundam Super Rare adalah 20%. Jika dilakukan 150 kali spin, frekuensi harapan mendapatkan Super Rare adalah...",
+          opts: ["15 kali", "20 kali", "30 kali", "45 kali"],
+          ans: 2,
+          exp: "P(SR) = 20% = 0,2. Fh = 0,2 × 150 = 30 kali."
+        },
+        {
+          q: "Tiga koin dilempar bersamaan sebanyak 240 kali. Frekuensi harapan munculnya tepat 2 angka adalah...",
+          opts: ["30 kali", "60 kali", "90 kali", "120 kali"],
+          ans: 2,
+          exp: "Tepat 2 angka = {(A,A,G),(A,G,A),(G,A,A)} → P(A) = 3/8. Fh = 3/8 × 240 = 90 kali."
+        }
+      ]
+    };
+
+    // 20 Dedicated Practice Questions (5 per topic)
+    const PRACTICE_QUESTIONS = [
+      // 1-5: RUANG SAMPEL
+      { topic: "Ruang Sampel", q: "1. Sebuah koin dan sebuah dadu dilempar bersama-sama satu kali. Banyak anggota ruang sampelnya adalah...", opts: ["8", "10", "12", "16"], ans: 2, exp: "n(S) = n(koin) × n(dadu) = 2 × 6 = 12." },
+      { topic: "Ruang Sampel", q: "2. Empat buah koin dilempar bersamaan satu kali. Banyak anggota ruang sampel percobaan tersebut adalah...", opts: ["8", "12", "16", "32"], ans: 2, exp: "Untuk 4 koin, n(S) = 2⁴ = 16." },
+      { topic: "Ruang Sampel", q: "3. Dalam sebuah kantong terdapat 6 bola kuning, 4 bola hijau, dan 5 bola merah. Jika diambil 1 bola, banyak anggota ruang sampelnya adalah...", opts: ["10", "11", "15", "120"], ans: 2, exp: "n(S) = 6 + 4 + 5 = 15." },
+      { topic: "Ruang Sampel", q: "4. Dua buah dadu dilempar bersamaan. Banyak anggota ruang sampel seluruhnya adalah...", opts: ["12", "24", "36", "48"], ans: 2, exp: "n(S) = 6 × 6 = 36." },
+      { topic: "Ruang Sampel", q: "5. Pada percobaan memilih 1 hari dalam seminggu secara acak, banyak anggota ruang sampelnya adalah...", opts: ["5", "6", "7", "12"], ans: 2, exp: "Satu minggu terdiri dari 7 hari, maka n(S) = 7." },
+
+      // 6-10: TITIK SAMPEL
+      { topic: "Titik Sampel", q: "6. Pada pelemparan sebuah dadu, himpunan titik sampel kejadian muncul mata dadu faktor dari 6 adalah...", opts: ["{1, 2, 3, 6}", "{2, 3, 6}", "{1, 2, 3}", "{3, 6}"], ans: 0, exp: "Faktor pembagi habis dari 6 pada dadu adalah 1, 2, 3, dan 6." },
+      { topic: "Titik Sampel", q: "7. Dua koin dilempar sekali. Titik sampel kejadian munculnya kedua sisi berbeda adalah...", opts: ["{(A,A), (G,G)}", "{(A,G), (G,A)}", "{(A,G)}", "{(G,A)}"], ans: 1, exp: "Kedua sisi berbeda pada 2 koin adalah (A,G) dan (G,A)." },
+      { topic: "Titik Sampel", q: "8. Pada pelemparan dua dadu, banyak titik sampel kejadian munculnya mata dadu berjumlah 9 adalah...", opts: ["2", "3", "4", "5"], ans: 2, exp: "Pasangan berjumlah 9: (3,6), (4,5), (5,4), (6,3) yaitu sebanyak 4 titik sampel." },
+      { topic: "Titik Sampel", q: "9. Tiga buah koin dilempar sekali. Banyak titik sampel munculnya tepat 1 angka adalah...", opts: ["2", "3", "4", "6"], ans: 1, exp: "Tepat 1 angka: {(A,G,G), (G,A,G), (G,G,A)} berjumlah 3 titik sampel." },
+      { topic: "Titik Sampel", q: "10. Dari kata 'PELUANG' dipilih 1 huruf secara acak. Titik sampel huruf konsonan berjumlah...", opts: ["3", "4", "5", "6"], ans: 1, exp: "Kata P-E-L-U-A-N-G memiliki 4 huruf konsonan: P, L, N, G." },
+
+      // 11-15: NILAI PELUANG
+      { topic: "Nilai Peluang", q: "11. Sebuah dadu dilempar satu kali. Peluang muncul mata dadu ganjil adalah...", opts: ["1/6", "1/3", "1/2", "2/3"], ans: 2, exp: "Ganjil = {1, 3, 5} → n(A) = 3, n(S) = 6. P(A) = 3/6 = 1/2." },
+      { topic: "Nilai Peluang", q: "12. Kotak berisi 4 bola merah dan 6 bola biru. Peluang terambil 1 bola merah adalah...", opts: ["2/5", "3/5", "2/3", "1/4"], ans: 0, exp: "n(Merah) = 4, n(S) = 10. P(Merah) = 4/10 = 2/5." },
+      { topic: "Nilai Peluang", q: "13. Dua buah dadu dilempar bersamaan. Peluang muncul mata dadu kembar adalah...", opts: ["1/36", "1/12", "1/6", "1/3"], ans: 2, exp: "Kembar ada 6 pasangan dari 36 ruang sampel → P(A) = 6/36 = 1/6." },
+      { topic: "Nilai Peluang", q: "14. Dari satu set kartu bridge (52 kartu) diambil 1 kartu acak. Peluang terambil kartu bergambar King berwarna merah adalah...", opts: ["1/52", "1/26", "1/13", "2/13"], ans: 1, exp: "King merah ada 2 kartu (King Hati dan King Wajik). P(A) = 2/52 = 1/26." },
+      { topic: "Nilai Peluang", q: "15. Peluang hujan turun hari ini adalah 0,35. Peluang hari ini tidak hujan adalah...", opts: ["0,35", "0,55", "0,65", "0,75"], ans: 2, exp: "P(Tidak hujan) = 1 - 0,35 = 0,65." },
+
+      // 16-20: FREKUENSI HARAPAN
+      { topic: "Frekuensi Harapan", q: "16. Sebuah koin dilempar 150 kali. Frekuensi harapan muncul sisi Gambar adalah...", opts: ["50 kali", "75 kali", "100 kali", "125 kali"], ans: 1, exp: "P(Gambar) = 1/2. Fh = 1/2 × 150 = 75 kali." },
+      { topic: "Frekuensi Harapan", q: "17. Sebuah dadu dilempar 90 kali. Frekuensi harapan muncul mata dadu faktor dari 4 adalah...", opts: ["30 kali", "45 kali", "60 kali", "75 kali"], ans: 1, exp: "Faktor dari 4 = {1, 2, 4} → P(A) = 3/6 = 1/2. Fh = 1/2 × 90 = 45 kali." },
+      { topic: "Frekuensi Harapan", q: "18. Dua buah dadu dilempar 72 kali. Frekuensi harapan muncul mata dadu berjumlah 5 adalah...", opts: ["4 kali", "6 kali", "8 kali", "12 kali"], ans: 2, exp: "Jumlah 5: {(1,4),(2,3),(3,2),(4,1)} → P(A) = 4/36 = 1/9. Fh = 1/9 × 72 = 8 kali." },
+      { topic: "Frekuensi Harapan", q: "19. Peluang bibit pohon tumbuh baik adalah 0,9. Jika ditanam 300 bibit, banyak bibit yang diharapkan tumbuh baik adalah...", opts: ["240 bibit", "260 bibit", "270 bibit", "290 bibit"], ans: 2, exp: "Fh = 0,9 × 300 = 270 bibit." },
+      { topic: "Frekuensi Harapan", q: "20. Dalam gacha Gundam, peluang Legendary adalah 2%. Jika dilakukan 500 kali percobaan spin, frekuensi harapan mendapat Legendary adalah...", opts: ["2 kali", "5 kali", "10 kali", "20 kali"], ans: 2, exp: "P(LR) = 2% = 0,02. Fh = 0,02 × 500 = 10 kali." }
+    ];
+
+    const LEARNING_OBJECTIVES = [
+      "Memahami konsep ruang sampel sebagai himpunan seluruh hasil yang mungkin dari suatu percobaan.",
+      "Mengidentifikasi titik sampel dari suatu percobaan acak seperti pelemparan koin, dadu, dan kartu.",
+      "Menghitung nilai peluang suatu kejadian menggunakan rumus P(A) = n(A) / n(S).",
+      "Menghitung frekuensi harapan suatu kejadian dalam sejumlah percobaan berulang Fh = P(A) × n.",
+      "Menerapkan konsep peluang dalam pengambilan keputusan dan simulasi sistem probabilitas kehidupan sehari-hari.",
+      "Melatih kemampuan berpikir logis, sistematis, dan analitis dalam memecahkan masalah matematika."
+    ];
+
+    const REFLECTION_QUESTIONS = [
+      "1. Apa hal baru yang kamu pelajari dari game ini?",
+      "2. Materi apa yang paling mudah dipahami?",
+      "3. Materi apa yang paling sulit dipahami?",
+      "4. Apakah sistem gacha membantu memahami konsep peluang?",
+      "5. Bagaimana pengalamanmu selama memainkan game ini?"
+    ];
+
+    /* =====================================================================
+       4. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+       ===================================================================== */
+    const STORAGE_KEY = 'gundam_gacha_prob_v1';
+
+    const defaultState = {
+      tickets: 0, // Zero free spins at start!
+      totalSpins: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      score: 0,
+      collection: {}, // { suitId: count }
+      history: [],    // [{ name, rarity, time }]
+      practiceAnswers: {}, // { qIndex: selectedOpt }
+      reflections: ["", "", "", "", ""]
+    };
+
+    let gameState = loadState();
+    let activeChallengeLevel = 1;
+    let currentGachaQ = null;
+    let currentGachaAnswered = false;
+    let isSpinning = false;
+    let orientationMode = 'auto'; // 'auto' | 'portrait' | 'landscape'
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...defaultState, ...parsed };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {}
+      updateGlobalHUD();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    /* =====================================================================
+       5. NAVIGATION, HUD & ORIENTATION CONTROLS
+       ===================================================================== */
+    function navigateTo(screenId) {
+      audioFX.playButtonSFX();
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + screenId);
+      if (target) target.classList.add('active');
+
+      // Switch BGM automatically between Menu & Gameplay Battle
+      if (screenId === 'gacha') {
+        audioFX.setMode('battle');
+      } else {
+        audioFX.setMode('menu');
+      }
+
+      if (screenId === 'collection') renderCollection();
+      if (screenId === 'stats') renderFinalStats();
+      if (screenId === 'latihan') renderPracticeQuiz();
+      if (screenId === 'refleksi') renderReflectionForm();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleBGM() {
+      audioFX.initContext();
+      audioFX.bgmEnabled = !audioFX.bgmEnabled;
+      document.getElementById('btn-bgm').textContent = 'BGM: ' + (audioFX.bgmEnabled ? 'ON' : 'OFF');
+      audioFX.playButtonSFX();
+      showToast(audioFX.bgmEnabled ? 'Musik Latar Mecha Aktif' : 'Musik Latar Dimatikan');
+    }
+
+    function toggleSFX() {
+      audioFX.initContext();
+      audioFX.sfxEnabled = !audioFX.sfxEnabled;
+      document.getElementById('btn-sfx').textContent = 'SFX: ' + (audioFX.sfxEnabled ? 'ON' : 'OFF');
+      if (audioFX.sfxEnabled) audioFX.playButtonSFX();
+      showToast(audioFX.sfxEnabled ? 'Efek Suara Mecha Aktif' : 'Efek Suara Dimatikan');
+    }
+
+    function cycleOrientation() {
+      audioFX.playButtonSFX();
+      const modes = ['auto', 'portrait', 'landscape'];
+      orientationMode = modes[(modes.indexOf(orientationMode) + 1) % modes.length];
+      document.body.classList.remove('force-portrait', 'force-landscape');
+      if (orientationMode === 'portrait') {
+        document.body.classList.add('force-portrait');
+      } else if (orientationMode === 'landscape') {
+        document.body.classList.add('force-landscape');
+      }
+      document.getElementById('btn-orient').textContent = 'VIEW: ' + orientationMode.toUpperCase();
+      showToast('Mode Tampilan: ' + orientationMode.toUpperCase());
+    }
+
+    function updateGlobalHUD() {
+      const uniqueCount = Object.keys(gameState.collection).length;
+      document.getElementById('hud-tickets').textContent = gameState.tickets;
+      document.getElementById('hud-score').textContent = gameState.score;
+      document.getElementById('hud-units').textContent = `${uniqueCount}/15`;
+
+      const mTickets = document.getElementById('machine-tickets');
+      if (mTickets) mTickets.textContent = gameState.tickets;
+
+      const gCol = document.getElementById('gacha-col-count');
+      if (gCol) gCol.textContent = `${uniqueCount}/15`;
+
+      const spinBtn = document.getElementById('btn-spin-now');
+      if (spinBtn) {
+        if (gameState.tickets > 0 && !isSpinning) {
+          spinBtn.disabled = false;
+          spinBtn.textContent = `SPIN NOW (${gameState.tickets} TIKET)`;
+          spinBtn.classList.add('ready-pulse');
+        } else {
+          spinBtn.disabled = true;
+          spinBtn.textContent = isSpinning ? 'MEMPROSES GACHA...' : 'SPIN NOW (BUTUH 1 TIKET)';
+          spinBtn.classList.remove('ready-pulse');
+        }
+      }
+    }
+
+    /* =====================================================================
+       6. GACHA BATTLE & QUESTION MECHANISM
+       ===================================================================== */
+    function selectChallengeLevel(lvl) {
+      audioFX.playButtonSFX();
+      activeChallengeLevel = lvl;
+      document.querySelectorAll('.lvl-tab').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.lvl) === lvl);
+      });
+
+      const titles = {
+        1: 'LEVEL 1: SPACE SAMPLE (Ruang Sampel)',
+        2: 'LEVEL 2: SAMPLE POINT (Titik Sampel)',
+        3: 'LEVEL 3: PROBABILITY CALCULATION (Nilai Peluang)',
+        4: 'LEVEL 4: EXPECTED FREQUENCY (Frekuensi Harapan)'
+      };
+      document.getElementById('q-level-label').textContent = titles[lvl];
+      requestNewGachaQuestion(true);
+    }
+
+    function requestNewGachaQuestion(silent = false) {
+      if (!silent) audioFX.playButtonSFX();
+      const pool = GACHA_QUESTIONS[activeChallengeLevel];
+      let nextQ = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && currentGachaQ && nextQ.q === currentGachaQ.q) {
+        nextQ = pool[(pool.indexOf(nextQ) + 1) % pool.length];
+      }
+      currentGachaQ = nextQ;
+      currentGachaAnswered = false;
+
+      document.getElementById('q-status-hint').textContent = 'Jawab dengan benar untuk membuka 1 kesempatan SPIN!';
+      const fb = document.getElementById('gacha-feedback-area');
+      fb.style.display = 'none';
+      fb.innerHTML = '';
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const area = document.getElementById('gacha-question-area');
+      area.innerHTML = `
+        <div class="q-box" style="margin-bottom: 0.7rem;">
+          ${currentGachaQ.q}
+        </div>
+        <div class="options-stack">
+          ${currentGachaQ.opts.map((opt, idx) => `
+            <button class="option-btn" id="gacha-opt-${idx}" onclick="submitGachaAnswer(${idx})">
+              <span class="opt-key">${letters[idx]}</span>
+              <span>${opt}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function submitGachaAnswer(selectedIdx) {
+      if (currentGachaAnswered || !currentGachaQ) return;
+      currentGachaAnswered = true;
+
+      const isCorrect = selectedIdx === currentGachaQ.ans;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      // Lock all option buttons & highlight right/wrong
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`gacha-opt-${i}`);
+        if (!btn) continue;
+        btn.disabled = true;
+        if (i === currentGachaQ.ans) btn.classList.add('correct');
+        else if (i === selectedIdx && !isCorrect) btn.classList.add('wrong');
+      }
+
+      const fb = document.getElementById('gacha-feedback-area');
+      fb.style.display = 'block';
+
+      if (isCorrect) {
+        audioFX.playCorrectSFX();
+        gameState.tickets += 1;
+        gameState.correctCount += 1;
+        gameState.score += activeChallengeLevel * 25;
+        saveState();
+
+        document.getElementById('q-status-hint').textContent = 'TARGET LOCKED! +1 Tiket Spin diperoleh.';
+        fb.innerHTML = `
+          <div class="feedback-banner ok">
+            <strong style="color: #34d399;">✔ JAWABAN BENAR! (+1 TIKET SPIN)</strong><br/>
+            <span>${currentGachaQ.exp}</span><br/>
+            <div style="margin-top: 0.45rem; color: #fde68a; font-weight: 700;">
+              Tekan tombol <strong>SPIN NOW</strong> pada mesin gacha untuk memanggil Gundam!
+            </div>
+          </div>
+        `;
+      } else {
+        audioFX.playWrongSFX();
+        gameState.wrongCount += 1;
+        saveState();
+
+        document.getElementById('q-status-hint').textContent = 'MISI GAGAL! Tidak ada tiket spin diperoleh.';
+        fb.innerHTML = `
+          <div class="feedback-banner err">
+            <strong style="color: #f87171;">✖ JAWABAN KURANG TEPAT!</strong> (Kunci: <strong>${letters[currentGachaQ.ans]}</strong>)<br/>
+            <span>${currentGachaQ.exp}</span><br/>
+            <button class="mecha-btn mecha-btn-sm mecha-btn-primary" style="margin-top: 0.55rem;" onclick="requestNewGachaQuestion()">
+              COBA SOAL LAIN →
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    /* =====================================================================
+       7. PROBABILITY WEIGHTED GACHA ENGINE (40% / 30% / 20% / 8% / 2%)
+       ===================================================================== */
+    function rollGachaMobileSuit() {
+      const roll = Math.random() * 100; // [0, 100)
+      let chosenRarity = 'C';
+      if (roll < 40) {
+        chosenRarity = 'C';       // 40%
+      } else if (roll < 70) {
+        chosenRarity = 'R';       // 30% (40..70)
+      } else if (roll < 90) {
+        chosenRarity = 'SR';      // 20% (70..90)
+      } else if (roll < 98) {
+        chosenRarity = 'UR';      // 8%  (90..98)
+      } else {
+        chosenRarity = 'LR';      // 2%  (98..100)
+      }
+
+      const candidates = MOBILE_SUITS.filter(s => s.rarity === chosenRarity);
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function triggerGachaSpin() {
+      if (gameState.tickets <= 0 || isSpinning) return;
+
+      isSpinning = true;
+      gameState.tickets -= 1;
+      gameState.totalSpins += 1;
+      saveState();
+
+      const machineEl = document.getElementById('gacha-machine-unit');
+      machineEl.classList.add('charging');
+      audioFX.playSpinChargeSFX();
+
+      setTimeout(() => {
+        machineEl.classList.remove('charging');
+        isSpinning = false;
+
+        const pulledSuit = rollGachaMobileSuit();
+        // Add to player's collection
+        gameState.collection[pulledSuit.id] = (gameState.collection[pulledSuit.id] || 0) + 1;
+        gameState.history.unshift({
+          name: pulledSuit.name,
+          rarity: pulledSuit.rarity,
+          time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        });
+        if (gameState.history.length > 30) gameState.history.pop();
+
+        saveState();
+        openRevealModal(pulledSuit);
+
+        // Reset question panel to require a new question for the next spin
+        currentGachaQ = null;
+        currentGachaAnswered = false;
+        document.getElementById('gacha-feedback-area').style.display = 'none';
+        document.getElementById('q-status-hint').textContent = 'Tekan GET CHANCE untuk misi soal berikutnya!';
+        document.getElementById('gacha-question-area').innerHTML = `
+          <div class="q-box" style="text-align: center; padding: 1.4rem 1rem; color: #cbd5e1;">
+            <div class="font-orbitron" style="color: var(--mecha-gold); font-size: 0.92rem; margin-bottom: 0.35rem;">SPIN SELESAI!</div>
+            Ingin melakukan spin lagi? Jawab satu soal matematika lagi dengan menekan <strong>GET CHANCE</strong>!
+          </div>
+        `;
+      }, 1550);
+    }
+
+    function openRevealModal(suit) {
+      const rInfo = RARITY_CONFIG[suit.rarity];
+      const card = document.getElementById('reveal-card-box');
+      card.className = `reveal-card rarity-${suit.rarity}`;
+
+      document.getElementById('reveal-rarity-badge').textContent = rInfo.label;
+      document.getElementById('reveal-drop-rate').textContent = `PELUANG RARITY: ${rInfo.rate}%`;
+      document.getElementById('reveal-art-slot').innerHTML = buildMechaSVG(suit, 168);
+      document.getElementById('reveal-suit-name').textContent = suit.name;
+      document.getElementById('reveal-suit-desc').textContent = suit.desc;
+
+      audioFX.playRevealSFX(suit.rarity);
+      document.getElementById('reveal-modal').classList.add('open');
+    }
+
+    function closeRevealModal() {
+      audioFX.playButtonSFX();
+      document.getElementById('reveal-modal').classList.remove('open');
+      showToast('Unit berhasil disimpan ke Hangar Collection!');
+    }
+
+    /* =====================================================================
+       8. RENDERERS: COLLECTION, PRACTICE QUIZ, REFLECTION, STATS
+       ===================================================================== */
+    function renderCollection() {
+      const uniqueUnlocked = Object.keys(gameState.collection).length;
+      const pct = Math.round((uniqueUnlocked / MOBILE_SUITS.length) * 100);
+
+      document.getElementById('col-unique-text').textContent = `${uniqueUnlocked} / ${MOBILE_SUITS.length}`;
+      document.getElementById('col-percent-text').textContent = `${pct}%`;
+      document.getElementById('col-progress-bar').style.width = `${pct}%`;
+
+      const grid = document.getElementById('collection-grid');
+      grid.innerHTML = MOBILE_SUITS.map(suit => {
+        const ownedCount = gameState.collection[suit.id] || 0;
+        const unlocked = ownedCount > 0;
+        const rInfo = RARITY_CONFIG[suit.rarity];
+
+        return `
+          <div class="suit-card rarity-${suit.rarity} ${unlocked ? '' : 'locked'}">
+            ${unlocked ? `<div class="count-pill">x${ownedCount}</div>` : ''}
+            <div style="font-family:'Orbitron',sans-serif; font-size:0.65rem; font-weight:800; color:${unlocked ? rInfo.color : '#64748b'};">
+              ${rInfo.label}
+            </div>
+            <div style="margin: 0.45rem auto; display: flex; justify-content: center;">
+              ${buildMechaSVG(suit, 112)}
+            </div>
+            <div class="font-orbitron" style="font-size: 0.8rem; font-weight: 800; color: ${unlocked ? '#fff' : '#64748b'};">
+              ${unlocked ? suit.name : '??? (TERKUNCI)'}
+            </div>
+            <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 0.2rem;">
+              ${unlocked ? `Drop Rate: ${rInfo.rate}%` : 'Dapatkan via Gacha'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPracticeQuiz() {
+      const container = document.getElementById('practice-container');
+      const totalQ = PRACTICE_QUESTIONS.length;
+      const answeredKeys = Object.keys(gameState.practiceAnswers);
+      let correctTotal = 0;
+
+      answeredKeys.forEach(idxStr => {
+        const idx = Number(idxStr);
+        if (gameState.practiceAnswers[idx] === PRACTICE_QUESTIONS[idx].ans) {
+          correctTotal++;
+        }
+      });
+
+      const score100 = Math.round((correctTotal / totalQ) * 100);
+      const letters = ['A', 'B', 'C', 'D'];
+
+      let html = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:1rem; padding:0.75rem; background:rgba(2,132,199,0.16); border:1px solid var(--mecha-blue); border-radius:10px;">
+          <span class="font-orbitron" style="font-size:0.84rem;">TERJAWAB: <strong>${answeredKeys.length}/${totalQ}</strong></span>
+          <span class="font-orbitron" style="font-size:0.84rem; color:#34d399;">BENAR: <strong>${correctTotal}</strong></span>
+          <span class="font-orbitron" style="font-size:0.9rem; color:var(--mecha-gold);">NILAI AKHIR: <strong>${score100}</strong></span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+      `;
+
+      PRACTICE_QUESTIONS.forEach((item, qIdx) => {
+        const userAns = gameState.practiceAnswers[qIdx];
+        const hasAnswered = userAns !== undefined;
+
+        html += `
+          <div style="background:rgba(7,14,29,0.88); border:1px solid rgba(0,168,255,0.3); border-radius:12px; padding:0.9rem;">
+            <span class="lvl-tag">${item.topic.toUpperCase()}</span>
+            <div style="font-weight:700; font-size:0.98rem; margin:0.25rem 0 0.65rem;">${item.q}</div>
+            <div class="options-stack">
+              ${item.opts.map((opt, oIdx) => {
+                let cls = 'option-btn';
+                if (hasAnswered) {
+                  if (oIdx === item.ans) cls += ' correct';
+                  else if (oIdx === userAns) cls += ' wrong';
+                }
+                return `
+                  <button class="${cls}" ${hasAnswered ? 'disabled' : ''} onclick="answerPracticeQuestion(${qIdx}, ${oIdx})">
+                    <span class="opt-key">${letters[oIdx]}</span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${hasAnswered ? `
+              <div class="feedback-banner ${userAns === item.ans ? 'ok' : 'err'}" style="margin-top:0.65rem;">
+                <strong>${userAns === item.ans ? '✔ BENAR!' : `✖ SALAH! Kunci Jawaban: ${letters[item.ans]}`}</strong><br/>
+                <span>Pembahasan: ${item.exp}</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function answerPracticeQuestion(qIdx, optIdx) {
+      if (gameState.practiceAnswers[qIdx] !== undefined) return;
+      gameState.practiceAnswers[qIdx] = optIdx;
+      const isRight = optIdx === PRACTICE_QUESTIONS[qIdx].ans;
+      if (isRight) {
+        audioFX.playCorrectSFX();
+        gameState.score += 10;
+      } else {
+        audioFX.playWrongSFX();
+      }
+      saveState();
+      renderPracticeQuiz();
+    }
+
+    function resetPracticeQuiz() {
+      audioFX.playButtonSFX();
+      gameState.practiceAnswers = {};
+      saveState();
+      renderPracticeQuiz();
+      showToast('Latihan 20 Soal telah di-reset!');
+    }
+
+    function renderReflectionForm() {
+      const list = document.getElementById('reflection-form-list');
+      list.innerHTML = REFLECTION_QUESTIONS.map((qText, idx) => `
+        <div>
+          <label style="font-weight:700; color:#e2e8f0; font-size:0.96rem;">${qText}</label>
+          <textarea class="reflection-textarea" id="refl-input-${idx}" placeholder="Tuliskan jawaban refleksimu di sini...">${gameState.reflections[idx] || ''}</textarea>
+        </div>
+      `).join('');
+    }
+
+    function saveReflection() {
+      audioFX.playCorrectSFX();
+      REFLECTION_QUESTIONS.forEach((_, idx) => {
+        const el = document.getElementById(`refl-input-${idx}`);
+        if (el) gameState.reflections[idx] = el.value.trim();
+      });
+      saveState();
+      document.getElementById('reflection-status').textContent = '✔ Refleksi berhasil disimpan!';
+      showToast('Catatan Refleksi Pilot Tersimpan!');
+    }
+
+    function renderFinalStats() {
+      const totalGundams = Object.values(gameState.collection).reduce((a, b) => a + b, 0);
+      const uniqueCount = Object.keys(gameState.collection).length;
+      const colPct = Math.round((uniqueCount / MOBILE_SUITS.length) * 100);
+
+      const totalAnswered = gameState.correctCount + gameState.wrongCount;
+      const accuracy = totalAnswered > 0 ? Math.round((gameState.correctCount / totalAnswered) * 100) : 0;
+
+      // Highest rarity obtained
+      const rarityOrder = ['LR', 'UR', 'SR', 'R', 'C'];
+      let highestLabel = 'BELUM ADA';
+      for (const rCode of rarityOrder) {
+        const hasRarity = MOBILE_SUITS.some(s => s.rarity === rCode && (gameState.collection[s.id] || 0) > 0);
+        if (hasRarity) {
+          highestLabel = RARITY_CONFIG[rCode].label;
+          break;
+        }
+      }
+
+      const statsData = [
+        { label: 'TOTAL SPIN', value: gameState.totalSpins },
+        { label: 'TOTAL GUNDAM DIPEROLEH', value: totalGundams },
+        { label: 'RARITY TERTINGGI', value: highestLabel, small: true },
+        { label: 'JAWABAN BENAR', value: gameState.correctCount },
+        { label: 'JAWABAN SALAH', value: gameState.wrongCount },
+        { label: 'AKURASI MENJAWAB', value: `${accuracy}%` },
+        { label: 'KOLEKSI UNIK', value: `${uniqueCount} / 15` },
+        { label: 'KELENGKAPAN KOLEKSI', value: `${colPct}%` }
+      ];
+
+      document.getElementById('final-stats-grid').innerHTML = statsData.map(st => `
+        <div class="stat-box-card">
+          <div style="font-size:0.75rem; color:#94a3b8; font-weight:700;">${st.label}</div>
+          <div class="stat-box-num" style="${st.small ? 'font-size:0.95rem; margin-top:0.5rem;' : ''}">${st.value}</div>
+        </div>
+      `).join('');
+
+      // Motivational Message
+      let msg = "Terus berlatih! Setiap soal Peluang yang kamu pecahkan adalah langkah nyata menuju penguasaan logika matematika.";
+      if (accuracy >= 80 && totalAnswered >= 5) {
+        msg = "LUAR BIASA, ACE PILOT! Akurasimu sangat tinggi! Kamu telah membuktikan bahwa konsep Ruang Sampel, Titik Sampel, Nilai Peluang, dan Frekuensi Harapan dapat dikuasai dengan gemilang.";
+      } else if (totalAnswered > 0) {
+        msg = "KERJA BAGUS, PILOT! Terus asah ketelitianmu menghitung ruang sampel dan frekuensi harapan. Semakin sering berlatih, semakin besar peluangmu meraih Gundam Legendary!";
+      }
+      document.getElementById('motivation-message').textContent = msg;
+
+      // History Log
+      const histEl = document.getElementById('gacha-history-list');
+      if (gameState.history.length === 0) {
+        histEl.innerHTML = `<div style="color:#94a3b8; font-size:0.88rem;">Belum ada riwayat gacha. Masuk ke menu START GAME untuk melakukan spin!</div>`;
+      } else {
+        histEl.innerHTML = gameState.history.map(h => {
+          const rInfo = RARITY_CONFIG[h.rarity] || RARITY_CONFIG.C;
+          return `
+            <div class="history-item" style="--r-color:${rInfo.color};">
+              <div>
+                <strong style="color:#fff;">${h.name}</strong>
+                <span style="color:${rInfo.color}; font-size:0.76rem; font-weight:700; margin-left:0.4rem;">[${rInfo.label}]</span>
+              </div>
+              <span style="color:#94a3b8; font-size:0.78rem;">${h.time}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function openResetConfirm() {
+      audioFX.playButtonSFX();
+      document.getElementById('reset-modal').classList.add('open');
+    }
+
+    function closeResetConfirm() {
+      audioFX.playButtonSFX();
+      document.getElementById('reset-modal').classList.remove('open');
+    }
+
+    function confirmResetAllData() {
+      audioFX.playWrongSFX();
+      gameState = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      closeResetConfirm();
+      renderFinalStats();
+      showToast('Seluruh progres permainan berhasil di-reset!');
+    }
+
+    /* =====================================================================
+       9. INITIALIZATION ON WINDOW LOAD
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Generate twinkling stars
+      const starsLayer = document.getElementById('stars-layer');
+      for (let i = 0; i < 65; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = (Math.random() * 2.4 + 1).toFixed(1);
+        star.style.width = size + 'px';
+        star.style.height = size + 'px';
+        star.style.left = (Math.random() * 100) + '%';
+        star.style.top = (Math.random() * 100) + '%';
+        star.style.setProperty('--dur', (Math.random() * 3 + 2).toFixed(1) + 's');
+        starsLayer.appendChild(star);
+      }
+
+      // Render Hero Emblem Gundam SVG
+      document.getElementById('hero-gundam-icon').innerHTML = buildMechaSVG(MOBILE_SUITS[12], 84);
+
+      // Render Learning Objectives cards
+      document.getElementById('objectives-list').innerHTML = LEARNING_OBJECTIVES.map((obj, idx) => `
+        <div style="background:rgba(8,16,34,0.88); border:1px solid rgba(0,168,255,0.35); border-radius:12px; padding:0.85rem; display:flex; gap:0.7rem; align-items:flex-start;">
+          <div style="width:28px; height:28px; border-radius:7px; background:rgba(245,158,11,0.2); border:1px solid var(--mecha-gold); color:var(--mecha-gold); font-family:'Orbitron',sans-serif; font-weight:800; font-size:0.8rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            0${idx + 1}
+          </div>
+          <div style="font-size:0.94rem; color:#f1f5f9;">${obj}</div>
+        </div>
+      `).join('');
+
+      updateGlobalHUD();
+
+      // Unlock Web Audio Context smoothly on first user tap/click
+      const unlockAudio = () => {
+        audioFX.initContext();
+        window.removeEventListener('pointerdown', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+      };
+      window.addEventListener('pointerdown', unlockAudio);
+      window.addEventListener('keydown', unlockAudio);
+    });
+  </script>
+</body>
+</html>
